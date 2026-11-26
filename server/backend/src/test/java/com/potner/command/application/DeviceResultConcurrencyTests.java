@@ -114,6 +114,31 @@ class DeviceResultConcurrencyTests {
     }
 
     @Test
+    void observesNaturalRaceLatencyWithoutAnArtificialWaitInTheListener() throws Exception {
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            for (int round = 0; round < 24; round++) {
+                var row = command(DeviceCommandType.WATER);
+                var message = result(row, "OK");
+                var ready = new CountDownLatch(2);
+                var go = new CountDownLatch(1);
+                java.util.concurrent.Callable<String> task = () -> {
+                    ready.countDown();
+                    if (!go.await(6, TimeUnit.SECONDS)) throw new IllegalStateException("start timed out");
+                    long start = System.nanoTime();
+                    var outcome = apply(row, message);
+                    return String.format(java.util.Locale.ROOT, "%s,%.4f", outcome, (System.nanoTime() - start) / 1e6);
+                };
+                var first = pool.submit(task);
+                var second = pool.submit(task);
+                assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+                go.countDown();
+                System.out.printf("POTTIMING,%d,%s%n", round, first.get(10, TimeUnit.SECONDS));
+                System.out.printf("POTTIMING,%d,%s%n", round, second.get(10, TimeUnit.SECONDS));
+            }
+        }
+    }
+
+    @Test
     void lateSuccessReflectsDispensedAmountAfterTimeout() {
         var water = command(DeviceCommandType.WATER);
         new TransactionTemplate(transactions).executeWithoutResult(ignored ->
