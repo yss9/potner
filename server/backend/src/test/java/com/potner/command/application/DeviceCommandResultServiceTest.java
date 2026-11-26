@@ -63,7 +63,7 @@ class DeviceCommandResultServiceTest {
         requestId = command.getRequestId();
         // rejectsAnUnknownRequestId 는 다른 requestId 를 조회하므로 이 스텁을 쓰지 않는다.
         org.mockito.Mockito.lenient()
-                .when(commandRepository.findById(requestId)).thenReturn(Optional.of(command));
+                .when(commandRepository.findByIdForUpdate(requestId)).thenReturn(Optional.of(command));
     }
 
     @Test
@@ -147,7 +147,7 @@ class DeviceCommandResultServiceTest {
 
     @Test
     void rejectsAnUnknownRequestId() {
-        when(commandRepository.findById("no-such-request")).thenReturn(Optional.empty());
+        when(commandRepository.findByIdForUpdate("no-such-request")).thenReturn(Optional.empty());
 
         CommandResultApplyOutcome outcome = service.apply(
                 PI_UID, DeviceCommandType.WATER,
@@ -259,7 +259,7 @@ class DeviceCommandResultServiceTest {
                 requestedSeconds,
                 LocalDateTime.ofInstant(NOW.minusSeconds(20), ZoneOffset.UTC)
         );
-        when(commandRepository.findById(fan.getRequestId())).thenReturn(Optional.of(fan));
+        when(commandRepository.findByIdForUpdate(fan.getRequestId())).thenReturn(Optional.of(fan));
         return fan;
     }
 

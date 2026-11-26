@@ -47,7 +47,8 @@ public class DeviceCommandResultService {
             DeviceCommandType topicCommandType,
             CommandResultMessage message
     ) {
-        DeviceCommand command = commandRepository.findById(message.requestId()).orElse(null);
+        // 동시 회신도 먼저 커밋한 결과를 읽고 중복 여부를 판단한다.
+        DeviceCommand command = commandRepository.findByIdForUpdate(message.requestId()).orElse(null);
         if (command == null) {
             return CommandResultApplyOutcome.UNKNOWN_REQUEST;
         }
