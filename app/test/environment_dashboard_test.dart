@@ -18,8 +18,9 @@ import 'support/fake_sensor_repository.dart';
 Future<FakeSensorRepository> _pumpToEnvironment(
   WidgetTester tester, {
   List<CurrentSensor>? currentSensors,
+  List<SensorHistoryPoint>? historyPoints,
 }) async {
-  final sensorRepository = FakeSensorRepository();
+  final sensorRepository = FakeSensorRepository()..historyPoints = historyPoints;
   if (currentSensors != null) {
     sensorRepository.currentSensorsOverride = currentSensors;
   }
@@ -57,6 +58,38 @@ Future<FakeSensorRepository> _pumpToEnvironment(
 }
 
 void main() {
+  for (final peakHour in [1, 5, 9]) {
+    testWidgets('시간축이 10시간 중 ${peakHour}시간째의 피크를 보존한다', (tester) async {
+      final start = DateTime(2026, 7, 29).toUtc();
+      await _pumpToEnvironment(tester, historyPoints: [
+        SensorHistoryPoint(bucketAt: start, average: 0),
+        SensorHistoryPoint(bucketAt: start.add(Duration(hours: peakHour)), average: 100),
+        SensorHistoryPoint(bucketAt: start.add(const Duration(hours: 10)), average: 0),
+      ]);
+      final chart = find.byKey(const Key('sensor_history_chart'));
+      final paint = tester.widget<CustomPaint>(
+        find.descendant(of: chart, matching: find.byType(CustomPaint)).first,
+      );
+      final canvas = TestRecordingCanvas();
+      paint.painter!.paint(canvas, const Size(142, 100));
+      final line = canvas.invocations
+          .map((entry) => entry.invocation)
+          .where((call) => call.memberName == #drawPath)
+          .map((call) => call.positionalArguments.first as Path)
+          .single;
+      final metric = line.computeMetrics().single;
+      var peak = const Offset(0, double.infinity);
+      for (var d = 0.0; d < metric.length; d += 0.05) {
+        final pos = metric.getTangentForOffset(d)!.position;
+        if (pos.dy < peak.dy) peak = pos;
+      }
+      final measured = peak.dx - 42; // 왼쪽 Y축 폭을 뺀 실제 그리기 영역은 100 px.
+      print('POTXY,$peakHour,${peakHour * 10},${measured.toStringAsFixed(3)}');
+      expect(measured, closeTo(peakHour * 10, 0.1));
+      expect(find.descendant(of: chart, matching: find.text('05:00')), findsOneWidget);
+    });
+  }
+
   testWidgets(
     'environment dashboard shows current sensors, chart and daily light',
     (tester) async {
