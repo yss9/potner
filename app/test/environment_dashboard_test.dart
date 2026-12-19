@@ -59,7 +59,7 @@ Future<FakeSensorRepository> _pumpToEnvironment(
 
 void main() {
   for (final peakHour in [1, 5, 9]) {
-    testWidgets('시간축이 10시간 중 ${peakHour}시간째의 피크를 보존한다', (tester) async {
+    testWidgets('시간축이 10시간 중 $peakHour시간째의 피크를 보존한다', (tester) async {
       final start = DateTime(2026, 7, 29).toUtc();
       await _pumpToEnvironment(tester, historyPoints: [
         SensorHistoryPoint(bucketAt: start, average: 0),
@@ -84,7 +84,7 @@ void main() {
         if (pos.dy < peak.dy) peak = pos;
       }
       final measured = peak.dx - 42; // 왼쪽 Y축 폭을 뺀 실제 그리기 영역은 100 px.
-      print('POTXY,$peakHour,${peakHour * 10},${measured.toStringAsFixed(3)}');
+      debugPrint('POTXY,$peakHour,${peakHour * 10},${measured.toStringAsFixed(3)}');
       expect(measured, closeTo(peakHour * 10, 0.1));
       expect(find.descendant(of: chart, matching: find.text('05:00')), findsOneWidget);
     });
