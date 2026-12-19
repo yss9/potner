@@ -478,7 +478,9 @@ class _HistoryChart extends StatelessWidget {
             children: [
               _AxisLabel(text: _timeLabel(points.first.bucketAt)),
               _AxisLabel(
-                text: _timeLabel(points[points.length ~/ 2].bucketAt),
+                text: _timeLabel(points.first.bucketAt.add(
+                  points.last.bucketAt.difference(points.first.bucketAt) ~/ 2,
+                )),
               ),
               _AxisLabel(text: _timeLabel(points.last.bucketAt)),
             ],
@@ -491,7 +493,8 @@ class _HistoryChart extends StatelessWidget {
   String _timeLabel(DateTime utc) {
     final local = utc.toLocal();
     if (range == HistoryRange.day) {
-      return '${local.hour.toString().padLeft(2, '0')}:00';
+      return '${local.hour.toString().padLeft(2, '0')}:'
+          '${local.minute.toString().padLeft(2, '0')}';
     }
     return '${local.month}/${local.day}';
   }
@@ -641,8 +644,13 @@ class _LineChartPainter extends CustomPainter {
     }
 
     final chartWidth = size.width - _axisWidth;
-    double x(int index) =>
-        _axisWidth + chartWidth * index / (points.length - 1);
+    final start = points.first.bucketAt;
+    final span = points.last.bucketAt.difference(start).inMicroseconds;
+    double x(int index) {
+      if (span == 0) return _axisWidth + chartWidth / 2;
+      final elapsed = points[index].bucketAt.difference(start).inMicroseconds;
+      return _axisWidth + chartWidth * elapsed / span;
+    }
     double y(double value) =>
         size.height * (1 - (value - minValue) / (maxValue - minValue));
 

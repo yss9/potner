@@ -7,6 +7,7 @@ class FakeSensorRepository implements SensorRepository {
 
   /// 지정하면 기본 목록 대신 이 값을 돌려준다. 값이 끊긴 화면을 만들 때 쓴다.
   List<CurrentSensor>? currentSensorsOverride;
+  List<SensorHistoryPoint>? historyPoints;
 
   @override
   Future<List<CurrentSensor>> getCurrentSensors(String plantId) async {
@@ -64,7 +65,7 @@ class FakeSensorRepository implements SensorRepository {
     final start = DateTime.utc(2026, 7, 29);
     return SensorHistorySeries(
       kind: kind,
-      points: [
+      points: historyPoints ?? [
         for (var i = 0; i < 6; i++)
           SensorHistoryPoint(
             bucketAt: start.add(Duration(hours: i)),
